@@ -323,8 +323,10 @@ editor stays responsive):
 The 13 diagrams under `Tests/` that use RT Plot or RT LED (including the unit
 fixture `Tests/unit/fixtures/disk_simSub_v0.dgm`) are migrated:
 
-- sim / fmusim diagrams (`BoWsim`, `disk_sim`, `disk_simSub`,
-  `disk_simSub_v0` fixture, `invPSim`, `disks_fmu`, `disks_sim`) → Scope Sim.
+- sim / fmusim diagrams (`BoWsim`, `disk_sim`, `disk_simSub`, `invPSim`,
+  `disks_fmu`, `disks_sim`) → Scope Sim.
+- `Tests/unit/fixtures/disk_simSub_v0.dgm` is **not** migrated: it is a frozen
+  v0-format sample loaded by `test_dgmformat.py`, never run.
 - `rt_nrt_iopl` diagrams (`diskRT1`, `invP`, `invpend`, `disksRT`, `BoWRT`,
   `BoWRTfix`) → TCPsocketAsync to `127.0.0.1`, giving a live plot through the
   listen-only Run when the user starts the model.
