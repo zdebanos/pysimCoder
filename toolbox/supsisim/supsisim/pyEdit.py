@@ -61,6 +61,7 @@ class NewEditorMainWindow(QMainWindow):
         self.editor.install(self.scene)
         self.editor.redrawNodes()
         self.statusLabel.setText('Ready')
+        self.scene.runController.finished.connect(self.runFinished)
         
         self.notSubsystem = True
 
@@ -495,7 +496,20 @@ class NewEditorMainWindow(QMainWindow):
         self.scene.debugInfo()
 
     def runAct(self):
-         self.scene.simrun()
+        ctrl = self.scene.runController
+        if ctrl.active:
+            ctrl.stop()
+            return
+        self.scene.simrun()
+        if ctrl.active:
+            self.runAction.setText('Stop')
+            self.runAction.setToolTip('Stop')
+            self.runAction.setStatusTip('Stop')
+
+    def runFinished(self, ok):
+        self.runAction.setText('Simulate')
+        self.runAction.setToolTip('Simulate')
+        self.runAction.setStatusTip('Simulate')
 
     def codegenAct(self):
         return self.scene.codegen(True)
