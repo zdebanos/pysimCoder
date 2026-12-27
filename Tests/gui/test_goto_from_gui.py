@@ -12,6 +12,7 @@ import json
 import os
 import sys
 import unittest
+from unittest import mock
 
 try:
     import PyQt6  # noqa: F401
@@ -224,6 +225,73 @@ class TagBlockTests(TagCase):
         f = cc.find(t.scene, 'F')
         self.assertIsInstance(f, FromBlock)
         self.assertEqual(f.tag, 'x')
+
+
+class TagCheckTests(TagCase):
+    """Tags are checked before Simulate and Generate C-code."""
+
+    def act(self, w, act='codegenAct', target='codegen'):
+        import supsisim.pyEdit as pe
+        with mock.patch.object(pe.QMessageBox, 'warning') as warn, \
+                mock.patch.object(w.scene, target, return_value=True) as spy:
+            res = getattr(w, act)()
+        return res, warn, spy
+
+    def assertBlocked(self, res, warn, spy, *texts):
+        self.assertFalse(res)
+        spy.assert_not_called()
+        self.assertEqual(warn.call_count, 1)
+        self.assertEqual(warn.call_args[0][1], 'Goto/From tags')
+        for t in texts:
+            self.assertIn(t, warn.call_args[0][2])
+
+    def simple(self):
+        w = self.make([h.blk('A', 0, 1, (-300, 0)), goto('G', 'x', (-100, 0)),
+                       frm('F', 'x', (-100, 150)), h.blk('B', 1, 0, (100, 150))])
+        wire(w, 'A', 'G')
+        wire(w, 'F', 'B')
+        return w
+
+    def test_valid_tags_pass(self):
+        w = self.simple()
+        self.assertTrue(w.checkDiagram())
+        res, warn, spy = self.act(w)
+        warn.assert_not_called()
+        spy.assert_called_once_with(True)
+
+    def test_duplicate_goto_blocks_codegen(self):
+        w = self.simple()
+        w.scene.clearSelection()
+        cc.find(w.scene, 'G').setSelected(True)
+        w.copyAct()
+        w.scene.evpos = QPointF(-100, 300)
+        w.editor.pasteBlock()
+        self.assertEqual(len([b for b in w.scene.items() if isinstance(b, GotoBlock)]), 2)
+        self.assertBlocked(*self.act(w), "share the tag 'x'")
+
+    def test_deleted_goto_reported(self):
+        w = self.simple()
+        cc.find(w.scene, 'G').remove()
+        self.assertBlocked(*self.act(w), "untitled: From block F has no Goto with the tag 'x'")
+
+    def test_goto_moved_into_subsystem_reported(self):
+        w = self.simple()
+        cc.make_subsystem(w, [cc.find(w.scene, 'A'), cc.find(w.scene, 'G')])
+        self.assertBlocked(*self.act(w), "untitled: From block F has no Goto with the tag 'x'")
+
+    def test_tag_loop_reported(self):
+        w = self.make([frm('Fa', 'a', (-300, 0)), goto('Gb', 'b', (-100, 0)),
+                       frm('Fb', 'b', (-300, 150)), goto('Ga', 'a', (-100, 150)),
+                       h.blk('B', 1, 0, (100, 300)), frm('Fc', 'a', (-100, 300))])
+        wire(w, 'Fa', 'Gb')
+        wire(w, 'Fb', 'Ga')
+        wire(w, 'Fc', 'B')
+        self.assertBlocked(*self.act(w), "untitled: the tags a, b feed each other in a loop")
+
+    def test_run_checks_tags(self):
+        w = self.simple()
+        cc.find(w.scene, 'G').remove()
+        self.assertBlocked(*self.act(w, 'runAct', 'simrun'), "has no Goto with the tag 'x'")
 
 
 if __name__ == '__main__':

@@ -11,7 +11,8 @@ from supsisim.qtvers import *
 
 from supsisim import blockkinds
 from supsisim.block import Block
-from supsisim.ioblock import LinkedOutPort, real_scene
+from supsisim.port import OutPort
+from supsisim.ioblock import LinkedOutPort, real_scene, is_subsystem
 from supsisim.goto_from import parse_tag
 
 
@@ -95,6 +96,34 @@ def matching_goto(scene, tag):
         if b.tag == tag:
             return b
     return None
+
+
+def _feeding_from(goto):
+    """Tag of the From feeding a Goto (followed as code generation does), or
+    None if a normal block (or nothing) feeds it."""
+    p = goto.getPorts()[0][0]
+    if not p.connections:
+        return None
+    c = p.connections[0]
+    while not isinstance(c.port1, OutPort):
+        c = c.port1.parent.port_in.connections[0]
+    src = c.port1
+    return src.parent.tag if isinstance(src, TagOutPort) else None
+
+
+def tag_tree(scene, name=None):
+    """Levels (goto_from shape) of a scene and of every subsystem scene below it."""
+    if name is None:
+        name = scene.mainw.filename
+    gotos = tag_blocks(scene, GotoBlock)
+    levels = [{'name': name,
+               'gotos': [(b.name, b.tag) for b in gotos],
+               'froms': [(b.name, b.tag) for b in tag_blocks(scene, FromBlock)],
+               'feeds': {b.tag: _feeding_from(b) for b in gotos if b.tag}}]
+    for b in scene.items():
+        if is_subsystem(b):
+            levels += tag_tree(b.sceneSubs, name + '/' + b.name)
+    return levels
 
 
 blockkinds.register('gotoBlk', lambda scene, item: blockkinds.plain_block(scene, item, GotoBlock))

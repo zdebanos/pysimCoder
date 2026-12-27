@@ -152,7 +152,8 @@ class EditorRunActionTests(unittest.TestCase):
                               "codegenAction": FakeAction(),
                               "runicon": None, "stopicon": None,
                               "topWindow": lambda self: self,
-                              "checkSubsystems": lambda self: True})()
+                              "checkSubsystems": lambda self: True,
+                              "checkDiagram": lambda self: True})()
 
     def test_codegen_disabled_while_running(self):
         w = self.window()

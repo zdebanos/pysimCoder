@@ -13,6 +13,8 @@ from supsisim.scene import Scene, GraphicsView
 from supsisim.dialg import IO_Dialog, checkDgmBeforeOpen, DgmOpenAction
 from supsisim.const import respath, DP, IS_WINDOWS, pyrun
 from supsisim.ioblock import io_tree, io_blocks, renumber_new, top_scene, below, detached
+from supsisim.goto_from import validate_tree as validate_tags
+from supsisim.tagblock import tag_tree
 from supsisim.subsys_io import validate_tree
 
 import json
@@ -558,6 +560,18 @@ class NewEditorMainWindow(QMainWindow):
             return False
         return True
 
+    def checkTags(self):
+        """Goto/From tags must be valid before code generation."""
+        msgs = validate_tags(tag_tree(self.scene))
+        if msgs:
+            QMessageBox.warning(self, 'Goto/From tags', '\n'.join(msgs))
+            return False
+        return True
+
+    def checkDiagram(self):
+        """Everything that must hold before Simulate and Generate C-code."""
+        return self.checkSubsystems() and self.checkTags()
+
     def runAct(self):
         top = self.topWindow()
         if top is not self:
@@ -567,7 +581,7 @@ class NewEditorMainWindow(QMainWindow):
             ctrl.stop()
             self.runAction.setIcon(self.runicon)
             return
-        if not self.checkSubsystems():
+        if not self.checkDiagram():
             return False
         self.scene.simrun()
         if ctrl.active:
@@ -591,7 +605,7 @@ class NewEditorMainWindow(QMainWindow):
             return top.codegenAct()
         if self.scene.runController.active:
             return False
-        if not self.checkSubsystems():
+        if not self.checkDiagram():
             return False
         return self.scene.codegen(True)
 
