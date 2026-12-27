@@ -82,6 +82,7 @@ def writeContextFile(runDir, blocks, Ts):
     data = {"Ts": Ts, "blocks": {}}
     for b in blocks:
         data["blocks"][b.name] = {
+            "fcn": b.fcn,
             "nin": len(b.pin),
             "nout": len(b.pout),
             "inputNames": names[b.name],

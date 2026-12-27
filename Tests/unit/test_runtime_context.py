@@ -5,6 +5,7 @@ Run from the repository root:
     python -m unittest discover -s Tests/unit -v
 """
 
+import json
 import os
 import shutil
 import sys
@@ -66,6 +67,12 @@ class ContextTest(unittest.TestCase):
         self.assertEqual(ctx.dataFile, os.path.join(self.tmp, "UDPsocketTx_1.txt"))
         with self.assertRaises(KeyError):
             ctx.param("Nope")
+
+    def test_context_records_block_function(self):
+        writeContextFile(self.tmp, [blk("Scope_Sim_5", "scopeSim", [1], [])], 0.01)
+        with open(os.path.join(self.tmp, "context.json")) as f:
+            data = json.load(f)
+        self.assertEqual(data["blocks"]["Scope_Sim_5"]["fcn"], "scopeSim")
 
     def test_numpy_values_serialised(self):
         p = RcpParam("Vec", numpy.array([1.0, 2.0]), RcpParam.Type.DOUBLE)
