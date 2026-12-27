@@ -9,6 +9,7 @@ from supsisim.dialg import DgmOpenAction
 from supsisim.library import Library
 from supsisim.pyEdit import NewEditorMainWindow
 from supsisim.qtvers import *
+from supsisim.runtime.rundir import prepareRunDir
 
 
 def parse_args() -> tuple[argparse.Namespace, list]:
@@ -21,12 +22,25 @@ def parse_args() -> tuple[argparse.Namespace, list]:
         help="Generate the code without opening diagram",
     )
     parser.add_argument(
+        "--run-dir",
+        nargs="?",
+        const="",
+        default=None,
+        metavar="DIR",
+        help="With -g: write context.json to DIR (created if missing) and "
+        "print DIR; without DIR a new run directory is made where the "
+        "editor's double-click finds it.",
+    )
+    parser.add_argument(
         "FILENAME",
         nargs="?",
         default=None,
         help="Name of the file to be opened. Leaving this argument opens empty diagram.",
     )
-    return parser.parse_known_args()
+    args, unknown = parser.parse_known_args()
+    if args.run_dir is not None and not args.generate:
+        parser.error("--run-dir needs -g")
+    return args, unknown
 
 
 if __name__ == "__main__":
@@ -44,6 +58,10 @@ if __name__ == "__main__":
     if args.generate:
         if filename == "untitled":
             raise NameError("You must enter a valid pysimCoder digram file")
+        if args.run_dir is not None:
+            runDir = prepareRunDir(args.run_dir, QFileInfo(filename).baseName())
+            os.environ["PYSIM_RUN_DIR"] = runDir
+            print(runDir, flush=True)
         app = QApplication(unknown)
 
         fname = str(QFileInfo(filename).baseName())

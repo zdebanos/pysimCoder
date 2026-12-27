@@ -104,6 +104,21 @@ class HeadlessCheckTests(HeadlessCase):
         self.assertIn('Failed to generate C code', r.stderr)
         self.assertNotIn('Traceback', r.stderr)
 
+    def test_cli_run_dir_printed_and_created(self):
+        path = self.save(self.lonely_from())
+        r = self.run_cli('-g', '--run-dir', 'rd', path)
+        self.assertEqual(r.returncode, 1, r.stderr)
+        first = r.stdout.splitlines()[0]
+        self.assertEqual(os.path.realpath(first),
+                         os.path.realpath(os.path.join(self.tmp, 'rd')))
+        self.assertTrue(os.path.isabs(first))
+        self.assertTrue(os.path.isdir(first))
+
+    def test_cli_run_dir_needs_generate(self):
+        r = self.run_cli('--run-dir', 'rd', 'x.dgm')
+        self.assertEqual(r.returncode, 2)
+        self.assertIn('--run-dir needs -g', r.stderr)
+
 
 if __name__ == '__main__':
     unittest.main()

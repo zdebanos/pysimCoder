@@ -41,3 +41,13 @@ def newestRunDir(diagram, base=RUNS_BASE):
             if bestTime is None or t > bestTime:
                 best, bestTime = p, t
     return best
+
+
+def prepareRunDir(arg, diagram, base=RUNS_BASE):
+    """Run directory for `pysimCoder -g --run-dir [DIR]`, as an absolute path.
+    An empty arg makes a new <diagram>_<timestamp> directory under base."""
+    if arg == "":
+        return newRunDir(diagram, base)
+    path = os.path.abspath(arg)
+    os.makedirs(path, exist_ok=True)
+    return path
