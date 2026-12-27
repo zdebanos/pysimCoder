@@ -120,5 +120,60 @@ class HeadlessCheckTests(HeadlessCase):
         self.assertIn('--run-dir needs -g', r.stderr)
 
 
+class WiringCheckTests(HeadlessCase):
+    """Wires that miss a port and unconnected inputs block Simulate / Generate."""
+
+    def off_port(self):
+        """A -> B, the wire ends 10 px left of B's input port (-40, 0)."""
+        w = self.make([])
+        w.scene.DictToDgm({'blocks': [h.blk('A', 0, 1, (-300, 0)), h.blk('B', 1, 0, (0, 0))],
+                           'connections': [{'pos1': (-260, 0), 'pos2': (-50, 0), 'points': []}],
+                           'subsystems': []})
+        h.app.processEvents()
+        return w
+
+    def test_wire_end_off_port_reported(self):
+        w = self.off_port()
+        w.headless = True
+        err = io.StringIO()
+        with mock.patch.object(pe.QMessageBox, 'warning', side_effect=AssertionError), \
+                contextlib.redirect_stderr(err):
+            self.assertFalse(w.checkDiagram())
+        self.assertIn('Wiring: ', err.getvalue())
+        self.assertIn('wire to (-50, 0) does not end on an input port', err.getvalue())
+        self.assertIn("input 0 of block 'B' at (-40, 0) is not connected", err.getvalue())
+
+    def test_wire_check_dialog_in_gui(self):
+        w = self.off_port()
+        with mock.patch.object(pe.QMessageBox, 'warning') as warn:
+            self.assertFalse(w.checkDiagram())
+        warn.assert_called_once()
+        self.assertEqual(warn.call_args[0][1], 'Wiring')
+
+    def test_wired_diagram_passes(self):
+        w = self.make([])
+        w.scene.DictToDgm({'blocks': [h.blk('A', 0, 1, (-300, 0)), h.blk('B', 1, 0, (0, 0))],
+                           'connections': [{'pos1': (-260, 0), 'pos2': (-40, 0), 'points': []}],
+                           'subsystems': []})
+        with mock.patch.object(pe.QMessageBox, 'warning', side_effect=AssertionError):
+            self.assertTrue(w.checkDiagram())
+
+    def test_open_does_not_check(self):
+        path = self.save(self.off_port(), 'off')
+        with mock.patch.object(pe.QMessageBox, 'warning', side_effect=AssertionError):
+            w = h.load_window(path)
+        self.wins.append(w)
+        HeadlessCase._keep.append(w)
+
+    def test_examples_wire_clean(self):
+        from supsisim.wirecheck import validate_tree
+        for path in h.old_diagrams():
+            with self.subTest(os.path.relpath(path, h.ROOT)):
+                w = h.load_window(path)
+                self.wins.append(w)
+                HeadlessCase._keep.append(w)
+                self.assertEqual(validate_tree(w.scene.wireTree()), [])
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -363,6 +363,28 @@ class Scene(QGraphicsScene):
         self.DictToDgm(fileDict)
         self.undoList = [fileDict]
 
+    def wireTree(self, name=None):
+        """Levels (wirecheck shape) of this scene and every subsystem scene below it."""
+        if name is None:
+            name = self.mainw.filename
+        items = self.items()
+        wires = [{'start': (c.pos1.x(), c.pos1.y()), 'end': (c.pos2.x(), c.pos2.y()),
+                  'from_ok': isinstance(c.port1, OutPort),
+                  'to_ok': isinstance(c.port2, InPort)}
+                 for c in items if isinstance(c, Connection)]
+        inputs = []
+        for b in items:
+            if isinstance(b, Block) and b.generatesCode:
+                for k, p in enumerate(b.getPorts()[0]):
+                    pos = p.scenePos()
+                    inputs.append({'block': b.name, 'k': k, 'pos': (pos.x(), pos.y()),
+                                   'n': len(p.connections)})
+        levels = [{'name': name, 'wires': wires, 'inputs': inputs}]
+        for b in items:
+            if isinstance(b, subsBlock):
+                levels += b.sceneSubs.wireTree(name + '/' + b.name)
+        return levels
+
     def find_itemAt(self, pos):
         items = self.items(QRectF(pos-QPointF(1,1), QSizeF(3,3)))
         for item in items:

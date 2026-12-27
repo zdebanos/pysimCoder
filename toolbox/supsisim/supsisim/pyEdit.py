@@ -17,6 +17,7 @@ from supsisim.ioblock import io_tree, io_blocks, renumber_new, top_scene, below,
 from supsisim.goto_from import validate_tree as validate_tags
 from supsisim.tagblock import tag_tree
 from supsisim.subsys_io import validate_tree
+from supsisim.wirecheck import validate_tree as validate_wires
 
 import json
 
@@ -580,9 +581,17 @@ class NewEditorMainWindow(QMainWindow):
             return False
         return True
 
+    def checkWires(self):
+        """Every wire on ports, every input fed by exactly one wire."""
+        msgs = validate_wires(self.scene.wireTree())
+        if msgs:
+            self.reportProblems('Wiring', msgs)
+            return False
+        return True
+
     def checkDiagram(self):
         """Everything that must hold before Simulate and Generate C-code."""
-        return self.checkSubsystems() and self.checkTags()
+        return self.checkSubsystems() and self.checkTags() and self.checkWires()
 
     def runAct(self):
         top = self.topWindow()
