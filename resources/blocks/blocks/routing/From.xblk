@@ -1,0 +1,11 @@
+{
+  "lib": "routing",
+  "name": "From",
+  "ip": 0,
+  "op": 1,
+  "stin": 0,
+  "stout": 0,
+  "icon": "FROM",
+  "params": "fromBlk|Tag: A: str",
+  "help": "Outputs the signal of the Goto block with the same tag in this diagram level.\n"
+}

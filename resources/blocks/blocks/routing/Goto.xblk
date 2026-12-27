@@ -1,0 +1,11 @@
+{
+  "lib": "routing",
+  "name": "Goto",
+  "ip": 1,
+  "op": 0,
+  "stin": 0,
+  "stout": 0,
+  "icon": "GOTO",
+  "params": "gotoBlk|Tag: A: str",
+  "help": "Sends its input to every From block with the same tag in this diagram level.\nExactly one Goto per tag.\n"
+}

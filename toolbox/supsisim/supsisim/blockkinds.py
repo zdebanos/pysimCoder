@@ -11,7 +11,7 @@ import importlib
 
 from supsisim.block import Block
 
-KIND_MODULES = ('supsisim.ioblock',)
+KIND_MODULES = ('supsisim.ioblock', 'supsisim.tagblock')
 
 _loaders = {}
 _imported = False
