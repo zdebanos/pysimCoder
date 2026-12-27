@@ -103,6 +103,7 @@ class HeadlessCheckTests(HeadlessCase):
         self.assertIn("has no Goto with the tag 'A'", r.stderr)
         self.assertIn('Failed to generate C code', r.stderr)
         self.assertNotIn('Traceback', r.stderr)
+        self.assertNotIn('Ready', r.stderr)    # idle status text is not a reason
 
     def test_cli_run_dir_printed_and_created(self):
         path = self.save(self.lonely_from())
@@ -113,6 +114,28 @@ class HeadlessCheckTests(HeadlessCase):
                          os.path.realpath(os.path.join(self.tmp, 'rd')))
         self.assertTrue(os.path.isabs(first))
         self.assertTrue(os.path.isdir(first))
+
+    def test_cli_bare_run_dir_before_diagram(self):
+        """`-g --run-dir x.dgm` would take the diagram as DIR: a usage error."""
+        path = self.save(self.lonely_from())
+        r = self.run_cli('-g', '--run-dir', path)
+        self.assertEqual(r.returncode, 2, r.stderr)
+        self.assertIn('-g x.dgm --run-dir', r.stderr)
+        self.assertFalse(os.path.isdir(path))
+
+    def test_cli_bare_run_dir_after_diagram(self):
+        path = self.save(self.lonely_from())
+        base = os.path.join(self.tmp, 'tmpdir')
+        os.makedirs(base)
+        env = dict(cli_env(), TMPDIR=base)
+        r = subprocess.run([sys.executable, CLI, '-g', path, '--run-dir'], cwd=self.tmp,
+                           env=env, stdin=subprocess.DEVNULL, capture_output=True,
+                           text=True, timeout=120)
+        self.assertEqual(r.returncode, 1, r.stderr)
+        first = r.stdout.splitlines()[0]
+        self.assertEqual(os.path.dirname(os.path.realpath(first)),
+                         os.path.join(os.path.realpath(base), 'pysimCoder'))
+        self.assertTrue(os.path.basename(first).startswith('bad_'), first)
 
     def test_cli_run_dir_needs_generate(self):
         r = self.run_cli('--run-dir', 'rd', 'x.dgm')

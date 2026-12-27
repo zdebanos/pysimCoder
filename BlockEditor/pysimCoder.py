@@ -40,6 +40,10 @@ def parse_args() -> tuple[argparse.Namespace, list]:
     args, unknown = parser.parse_known_args()
     if args.run_dir is not None and not args.generate:
         parser.error("--run-dir needs -g")
+    if args.run_dir and args.FILENAME is None:
+        # `-g --run-dir x.dgm`: the optional DIR swallowed the diagram
+        parser.error("--run-dir took %r as DIR; to make a new run directory "
+                     "write -g x.dgm --run-dir" % args.run_dir)
     return args, unknown
 
 
@@ -70,13 +74,14 @@ if __name__ == "__main__":
         except DgmFormatError as e:
             sys.exit("Cannot load diagram: " + str(e))
         main.headless = True
+        idle = main.statusLabel.text()
         ret = main.codegenAct()
         status = main.statusLabel.text()
         app.deleteLater()
         if os.path.exists("tmp.py"):   # not written when a check failed
             os.remove("tmp.py")
         if not ret:
-            if status:
+            if status != idle:   # set by code generation: the reason it failed
                 print(status, file=sys.stderr)
             sys.exit("Failed to generate C code")
     else:
