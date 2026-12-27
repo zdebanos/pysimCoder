@@ -54,6 +54,17 @@ class ValidateTests(unittest.TestCase):
                                {'a': 'b', 'b': 'a'}))
         self.assertEqual(m, ["top: the tags a, b feed each other in a loop"])
 
+    def test_unfed_goto_with_froms(self):
+        level = lvl([('Goto', 'a')], [('From', 'a')])
+        level['unfed'] = [('Goto', 'a')]
+        self.assertEqual(validate_level(level),
+                         ["top: Goto block Goto has no input, but From blocks use the tag 'a'"])
+
+    def test_unfed_goto_without_froms_ok(self):
+        level = lvl([('Goto', 'a')])
+        level['unfed'] = [('Goto', 'a')]
+        self.assertEqual(validate_level(level), [])
+
     def test_tree_prefixes_levels(self):
         self.assertEqual(validate_tree([lvl(), lvl([], [('From', 'z')], name='top/Sub')]),
                          ["top/Sub: From block From has no Goto with the tag 'z'"])

@@ -4,7 +4,8 @@ Goto/From tag rules, Qt-free.
 A level is one diagram scene (the top diagram or one subsystem's inside):
   {'name': str,
    'gotos': [(block name, tag)], 'froms': [(block name, tag)],
-   'feeds': {goto tag: tag of the From feeding that Goto, or None}}
+   'feeds': {goto tag: tag of the From feeding that Goto, or None},
+   'unfed': [(name, tag) of Gotos with no input wire]}   ('unfed' optional)
 """
 
 
@@ -55,6 +56,11 @@ def validate_level(level: dict) -> list:
     for blk, tag in froms:
         if tag and tag not in by_tag:
             msgs.append(f"{name}: From block {blk} has no Goto with the tag '{tag}'")
+    used = {tag for _, tag in froms}
+    for blk, tag in level.get('unfed', []):
+        # the drawn equivalent (unconnected inputs) is rejected by codegen too
+        if tag and tag in used:
+            msgs.append(f"{name}: Goto block {blk} has no input, but From blocks use the tag '{tag}'")
     for cyc in _loops(level['feeds']):
         msgs.append(f"{name}: the tags {', '.join(cyc)} feed each other in a loop")
     return msgs

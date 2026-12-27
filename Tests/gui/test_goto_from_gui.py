@@ -288,6 +288,13 @@ class TagCheckTests(TagCase):
         wire(w, 'Fc', 'B')
         self.assertBlocked(*self.act(w), "untitled: the tags a, b feed each other in a loop")
 
+    def test_unfed_goto_reported(self):
+        # drawn equivalent (an unconnected input) is rejected by codegen too
+        w = self.make([goto('G', 'x', (-100, 0)), frm('F', 'x', (-100, 150)),
+                       h.blk('B', 1, 0, (100, 150))])
+        wire(w, 'F', 'B')
+        self.assertBlocked(*self.act(w), "untitled: Goto block G has no input, but From blocks use the tag 'x'")
+
     def test_run_checks_tags(self):
         w = self.simple()
         cc.find(w.scene, 'G').remove()

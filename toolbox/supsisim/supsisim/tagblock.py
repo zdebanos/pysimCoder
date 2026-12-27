@@ -119,7 +119,8 @@ def tag_tree(scene, name=None):
     levels = [{'name': name,
                'gotos': [(b.name, b.tag) for b in gotos],
                'froms': [(b.name, b.tag) for b in tag_blocks(scene, FromBlock)],
-               'feeds': {b.tag: _feeding_from(b) for b in gotos if b.tag}}]
+               'feeds': {b.tag: _feeding_from(b) for b in gotos if b.tag},
+               'unfed': [(b.name, b.tag) for b in gotos if not b.getPorts()[0][0].connections]}]
     for b in scene.items():
         if is_subsystem(b):
             levels += tag_tree(b.sceneSubs, name + '/' + b.name)
