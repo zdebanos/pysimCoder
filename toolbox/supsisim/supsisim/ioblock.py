@@ -16,6 +16,7 @@ from supsisim.qtvers import *
 from supsisim.block import Block
 from supsisim.port import InPort, OutPort
 from supsisim import subsys_io
+from supsisim import blockkinds
 
 
 def real_scene(item):
@@ -134,6 +135,7 @@ class LinkedOutPort(OutPort):
 
 class IOBlock(Block):
     """In (0 inputs, 1 output) or Out (1 input, 0 outputs) block of a subsystem."""
+    generatesCode = False
 
     def __init__(self, *args, ioport=None):
         super(IOBlock, self).__init__(*args)
@@ -254,3 +256,6 @@ def load_io_block(scene, item):
     except Exception:
         traceback.print_exc(file=sys.stderr)
         raise
+
+
+blockkinds.register('IOBlk', load_io_block)

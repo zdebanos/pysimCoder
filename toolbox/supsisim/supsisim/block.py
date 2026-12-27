@@ -43,6 +43,8 @@ class ResizeHandle(QGraphicsRectItem):
             
 class Block(QGraphicsPathItem):
     """A block holds ports that can be connected to."""
+    generatesCode = True    # False for blocks that only route signals (In/Out, Goto/From)
+
     def __init__(self, *args):
         self.scene = args[1]
         parent = args[0]

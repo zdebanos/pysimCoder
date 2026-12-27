@@ -3,6 +3,7 @@ from supsisim.qtvers import *
 from supsisim.block import Block
 from supsisim.subsblock import subsBlock
 from supsisim import ioblock
+from supsisim import blockkinds
 from supsisim.port import Port, InPort, OutPort
 from supsisim.connection import Connection
 from supsisim.dialg import RTgenDlg, SHVDlg, UpdimgDlg
@@ -289,13 +290,7 @@ class Scene(QGraphicsScene):
             pass
 
     def loadBlock(self, item, dx = 0, dy = 0):
-        if item['params'] == 'IOBlk':
-            b = ioblock.load_io_block(self, item)
-        else:
-            b = Block(None, self, item['name'], item['inp'], item['outp'],
-                    item['inset'], item['outset'], item['icon'],
-                    item['params'], item['help'], item['dims'], item['flip'] )
-
+        b = blockkinds.make_block(self, item)
         b.setPos(item['pos'][0]+dx, item['pos'][1]+dy)
 
     def loadConn(self, item, dx = 0.0, dy = 0.0):
@@ -488,7 +483,7 @@ class Scene(QGraphicsScene):
         items.sort(key=lambda p: p.name)
         count = 0
         for el in items:
-            if el.params != 'IOBlk':
+            if el.generatesCode:
                 if el.ident == -1:
                     el.ident = count
                     count = count + 1
@@ -499,7 +494,7 @@ class Scene(QGraphicsScene):
         # In/Out blocks generate no code; wires through subsystem borders are
         # resolved by the ports' node IDs (ioblock.LinkedOutPort), so the
         # diagram is not touched here
-        return [item for item in items if item.params != 'IOBlk']
+        return [item for item in items if item.generatesCode]
 
     def codegen(self, flag):
         def _parseAddDefs(addCDefs: str, defFormatFunc) -> str:
