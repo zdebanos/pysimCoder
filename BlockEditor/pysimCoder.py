@@ -51,10 +51,15 @@ if __name__ == "__main__":
             main = NewEditorMainWindow(fname, QFileInfo(filename).absolutePath(), None)
         except DgmFormatError as e:
             sys.exit("Cannot load diagram: " + str(e))
+        main.headless = True
         ret = main.codegenAct()
+        status = main.statusLabel.text()
         app.deleteLater()
-        os.remove("tmp.py")
+        if os.path.exists("tmp.py"):   # not written when a check failed
+            os.remove("tmp.py")
         if not ret:
+            if status:
+                print(status, file=sys.stderr)
             sys.exit("Failed to generate C code")
     else:
         app = QApplication(unknown)

@@ -2,6 +2,7 @@
 
 import os
 import subprocess
+import sys
 
 from supsisim.qtvers import *
 
@@ -22,6 +23,10 @@ import json
 DEBUG = False
 
 class NewEditorMainWindow(QMainWindow):
+    # Set by `pysimCoder -g`: problems are printed to stderr, there is no one
+    # to close a dialog.
+    headless = False
+
     def __init__(self, fname, mypath, parent, scene= None):
         super(NewEditorMainWindow, self).__init__(parent)
         self.filePath = mypath
@@ -552,11 +557,18 @@ class NewEditorMainWindow(QMainWindow):
     def debugAct(self):
         self.scene.debugInfo()
 
+    def reportProblems(self, title, msgs):
+        if self.headless:
+            for m in msgs:
+                print('%s: %s' % (title, m), file=sys.stderr)
+        else:
+            QMessageBox.warning(self, title, '\n'.join(msgs))
+
     def checkSubsystems(self):
         """Subsystem port numbering must be valid before code generation."""
         msgs = validate_tree(io_tree(self.scene))
         if msgs:
-            QMessageBox.warning(self, 'Subsystem ports', '\n'.join(msgs))
+            self.reportProblems('Subsystem ports', msgs)
             return False
         return True
 
@@ -564,7 +576,7 @@ class NewEditorMainWindow(QMainWindow):
         """Goto/From tags must be valid before code generation."""
         msgs = validate_tags(tag_tree(self.scene))
         if msgs:
-            QMessageBox.warning(self, 'Goto/From tags', '\n'.join(msgs))
+            self.reportProblems('Goto/From tags', msgs)
             return False
         return True
 
